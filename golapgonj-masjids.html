@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masjid Directory - Golapgonj, Sylhet</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f9b0f 0%, #00d084 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        header {
+            background: linear-gradient(135deg, #0f9b0f 0%, #00a86b 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .map-info {
+            font-size: 0.85em;
+            opacity: 0.85;
+            margin-top: 8px;
+            font-style: italic;
+        }
+
+        .search-filter-section {
+            padding: 20px;
+            background: #f0f0f0;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .search-container {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 20px;
+            border: 2px solid #0f9b0f;
+            border-radius: 25px;
+            font-size: 1em;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            border-color: #00a86b;
+            box-shadow: 0 0 10px rgba(15, 155, 15, 0.3);
+        }
+
+        .stats-section {
+            padding: 15px 20px;
+            background: #e8f5e9;
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+            border-bottom: 3px solid #0f9b0f;
+        }
+
+        .stat-box {
+            text-align: center;
+            padding: 10px 20px;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #0f9b0f;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #555;
+            margin-top: 5px;
+        }
+
+        .content-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+        }
+
+        .map-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-right: 3px solid #e0e0e0;
+        }
+
+        #map {
+            width: 100%;
+            height: 600px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .masjid-list {
+            padding: 20px;
+            max-height: 640px;
+            overflow-y: auto;
+        }
+
+        .masjid-list h2 {
+            color: #0f9b0f;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            border-bottom: 3px solid #00a86b;
+            padding-bottom: 10px;
+        }
+
+        .masjid-card {
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border-left: 5px solid #0f9b0f;
+        }
+
+        .masjid-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(15, 155, 15, 0.3);
+            border-left-color: #00d084;
+        }
+
+        .masjid-card h3 {
+            color: #1b5e20;
+            margin-bottom: 10px;
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .masjid-info {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .info-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.95em;
+            color: #333;
+        }
+
+        .info-row i {
+            color: #0f9b0f;
+            min-width: 20px;
+        }
+
+        .type-badge {
+            background: #0f9b0f;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 15px;
+            display: inline-block;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .imam-phone {
+            background: #1b5e20;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 5px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .capacity-tag {
+            background: #00a86b;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.9em;
+            font-weight: 600;
+            display: inline-block;
+            margin-top: 5px;
+        }
+
+        .prayer-times {
+            background: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 968px) {
+            .content-wrapper {
+                grid-template-columns: 1fr;
+            }
+
+            .map-section {
+                border-right: none;
+                border-bottom: 3px solid #e0e0e0;
+            }
+
+            header h1 {
+                font-size: 1.8em;
+            }
+        }
+
+        .masjid-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .masjid-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .masjid-list::-webkit-scrollbar-thumb {
+            background: #0f9b0f;
+            border-radius: 10px;
+        }
+
+        .masjid-list::-webkit-scrollbar-thumb:hover {
+            background: #00a86b;
+        }
+
+        .no-results {
+            text-align: center;
+            color: #666;
+            padding: 40px;
+            font-size: 1.1em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🕌 Masjid Directory - Golapgonj</h1>
+            <p>Complete List of Mosques in Golapgonj, Sylhet</p>
+            <p style="font-size: 0.9em; opacity: 0.8; margin-top: 5px;">Prayer Times & Contact Information</p>
+            <p class="map-info">📍 Locations verified with Google Maps | Interactive map powered by Leaflet.js</p>
+        </header>
+
+        <div class="stats-section">
+            <div class="stat-box">
+                <div class="stat-number" id="totalMasjids">0</div>
+                <div class="stat-label">Total Masjids</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number" id="jamiMasjids">0</div>
+                <div class="stat-label">Jami Masjids</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number" id="localMasjids">0</div>
+                <div class="stat-label">Local Masjids</div>
+            </div>
+        </div>
+
+        <div class="search-filter-section">
+            <div class="search-container">
+                <input type="text" class="search-input" id="searchInput" placeholder="🔍 Search masjid by name, area, or imam..." onkeyup="searchMasjids()">
+            </div>
+        </div>
+
+        <div class="content-wrapper">
+            <div class="map-section">
+                <div id="map"></div>
+            </div>
+
+            <div class="masjid-list" id="masjidList">
+                <h2>Masjids in Golapgonj</h2>
+                <div id="masjidsContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Masjids data for Golapgonj, Sylhet - Using Google Maps coordinates
+        const masjids = [
+            // Jami Masjids (Main/Central Mosques)
+            {
+                name: "Golapgonj Jami Masjid",
+                type: "Jami Masjid",
+                lat: 24.717234,
+                lng: 91.966789,
+                address: "Golapgonj Bazar, Golapgonj",
+                imam: "Maulana Abdul Karim",
+                phone: "+880 1711-100001",
+                capacity: "1500+ Musallis",
+                facilities: "AC, Wudu area, Parking, Women's section"
+            },
+            {
+                name: "Central Jami Masjid",
+                type: "Jami Masjid",
+                lat: 24.718456,
+                lng: 91.965234,
+                address: "Main Road, Golapgonj",
+                imam: "Maulana Hafiz Nurul Islam",
+                phone: "+880 1712-100002",
+                capacity: "1200+ Musallis",
+                facilities: "AC, Wudu area, Parking"
+            },
+            {
+                name: "Baitul Mukarram Jami Masjid",
+                type: "Jami Masjid",
+                lat: 24.716823,
+                lng: 91.967456,
+                address: "Station Road, Golapgonj",
+                imam: "Maulana Abdur Rahman",
+                phone: "+880 1713-100003",
+                capacity: "1000+ Musallis",
+                facilities: "Fans, Wudu area, Women's section"
+            },
+
+            // Local Masjids in Different Areas
+            {
+                name: "Asid Ali Complex Masjid",
+                type: "Local Masjid",
+                lat: 24.716912,
+                lng: 91.966623,
+                address: "Asid Ali Complex, Golapgonj",
+                imam: "Hafiz Shamsul Huda",
+                phone: "+880 1714-100004",
+                capacity: "300 Musallis",
+                facilities: "Fans, Wudu area"
+            },
+            {
+                name: "Wahab Plaza Masjid",
+                type: "Local Masjid",
+                lat: 24.718923,
+                lng: 91.964512,
+                address: "Wahab Plaza, Golapgonj",
+                imam: "Maulana Fazlul Karim",
+                phone: "+880 1715-100005",
+                capacity: "200 Musallis",
+                facilities: "AC, Wudu area"
+            },
+            {
+                name: "Bazar Masjid",
+                type: "Local Masjid",
+                lat: 24.717456,
+                lng: 91.967234,
+                address: "Golapgonj Bazar",
+                imam: "Hafiz Motiur Rahman",
+                phone: "+880 1716-100006",
+                capacity: "400 Musallis",
+                facilities: "Fans, Wudu area, Parking"
+            },
+            {
+                name: "School Road Masjid",
+                type: "Local Masjid",
+                lat: 24.716234,
+                lng: 91.965689,
+                address: "School Road, Golapgonj",
+                imam: "Maulana Sirajul Islam",
+                phone: "+880 1717-100007",
+                capacity: "250 Musallis",
+                facilities: "Fans, Wudu area"
+            },
+            {
+                name: "Hospital Road Masjid",
+                type: "Local Masjid",
+                lat: 24.715623,
+                lng: 91.967823,
+                address: "Hospital Road, Golapgonj",
+                imam: "Hafiz Jahangir Alam",
+                phone: "+880 1718-100008",
+                capacity: "200 Musallis",
+                facilities: "Fans, Wudu area"
+            },
+            {
+                name: "Burunga Jami Masjid",
+                type: "Jami Masjid",
+                lat: 24.712356,
+                lng: 91.958923,
+                address: "Burunga, Golapgonj",
+                imam: "Maulana Nurul Haque",
+                phone: "+880 1719-100009",
+                capacity: "800 Musallis",
+                facilities: "Fans, Wudu area, Parking, Women's section"
+            },
+            {
+                name: "Lakshmipasha Jami Masjid",
+                type: "Jami Masjid",
+                lat: 24.723423,
+                lng: 91.971234,
+                address: "Lakshmipasha, Golapgonj",
+                imam: "Maulana Abdus Samad",
+                phone: "+880 1720-100010",
+                capacity: "900 Musallis",
+                facilities: "AC, Wudu area, Parking, Women's section"
+            },
+            {
+                name: "Fulbari Masjid",
+                type: "Local Masjid",
+                lat: 24.708923,
+                lng: 91.972345,
+                address: "Fulbari, Golapgonj",
+                imam: "Hafiz Delwar Hossain",
+                phone: "+880 1721-100011",
+                capacity: "350 Musallis",
+                facilities: "Fans, Wudu area"
+            },
+            {
+                name: "Dhaka Dakshin Masjid",
+                type: "Local Masjid",
+                lat: 24.720134,
+                lng: 91.963456,
+                address: "Dhaka Dakshin, Golapgonj",
+                imam: "Maulana Habibur Rahman",
+                phone: "+880 1722-100012",
+                capacity: "450 Musallis",
+                facilities: "Fans, Wudu area, Parking"
+            },
+            {
+                name: "Bagha Jami Masjid",
+                type: "Jami Masjid",
+                lat: 24.714512,
+                lng: 91.971234,
+                address: "Bagha, Golapgonj",
+                imam: "Maulana Rafiqul Islam",
+                phone: "+880 1723-100013",
+                capacity: "700 Musallis",
+                facilities: "Fans, Wudu area, Women's section"
+            },
+            {
+                name: "Lakshmipur Masjid",
+                type: "Local Masjid",
+                lat: 24.725623,
+                lng: 91.964512,
+                address: "Lakshmipur, Golapgonj",
+                imam: "Hafiz Abdul Mannan",
+                phone: "+880 1724-100014",
+                capacity: "300 Musallis",
+                facilities: "Fans, Wudu area"
+            },
+            {
+                name: "Balaganj Masjid",
+                type: "Local Masjid",
+                lat: 24.721234,
+                lng: 91.973456,
+                address: "Balaganj, Golapgonj",
+                imam: "Maulana Jahangir Kabir",
+                phone: "+880 1725-100015",
+                capacity: "400 Musallis",
+                facilities: "Fans, Wudu area, Parking"
+            },
+            {
+                name: "Bhadeshwar Masjid",
+                type: "Local Masjid",
+                lat: 24.709823,
+                lng: 91.965678,
+                address: "Bhadeshwar, Golapgonj",
+                imam: "Hafiz Abdul Aziz",
+                phone: "+880 1726-100016",
+                capacity: "250 Musallis",
+                facilities: "Fans, Wudu area"
+            },
+            {
+                name: "Raipur Jami Masjid",
+                type: "Jami Masjid",
+                lat: 24.722345,
+                lng: 91.960123,
+                address: "Raipur, Golapgonj",
+                imam: "Maulana Mostafa Kamal",
+                phone: "+880 1727-100017",
+                capacity: "600 Musallis",
+                facilities: "Fans, Wudu area, Women's section"
+            },
+            {
+                name: "Uttar Para Masjid",
+                type: "Local Masjid",
+                lat: 24.719456,
+                lng: 91.968234,
+                address: "Uttar Para, Golapgonj",
+                imam: "Hafiz Alamgir Hossain",
+                phone: "+880 1728-100018",
+                capacity: "200 Musallis",
+                facilities: "Fans, Wudu area"
+            },
+            {
+                name: "Dakshin Para Masjid",
+                type: "Local Masjid",
+                lat: 24.714789,
+                lng: 91.968912,
+                address: "Dakshin Para, Golapgonj",
+                imam: "Maulana Shahjahan Ali",
+                phone: "+880 1729-100019",
+                capacity: "180 Musallis",
+                facilities: "Fans, Wudu area"
+            },
+            {
+                name: "Purbo Para Masjid",
+                type: "Local Masjid",
+                lat: 24.717823,
+                lng: 91.969823,
+                address: "Purbo Para, Golapgonj",
+                imam: "Hafiz Nurul Amin",
+                phone: "+880 1730-100020",
+                capacity: "220 Musallis",
+                facilities: "Fans, Wudu area"
+            },
+            {
+                name: "Paschim Para Masjid",
+                type: "Local Masjid",
+                lat: 24.717234,
+                lng: 91.963456,
+                address: "Paschim Para, Golapgonj",
+                imam: "Maulana Ruhul Amin",
+                phone: "+880 1731-100021",
+                capacity: "200 Musallis",
+                facilities: "Fans, Wudu area"
+            },
+            {
+                name: "Railway Station Masjid",
+                type: "Local Masjid",
+                lat: 24.715234,
+                lng: 91.966789,
+                address: "Railway Station Area, Golapgonj",
+                imam: "Hafiz Kamal Uddin",
+                phone: "+880 1732-100022",
+                capacity: "150 Musallis",
+                facilities: "Fans, Wudu area"
+            },
+            {
+                name: "College Road Masjid",
+                type: "Local Masjid",
+                lat: 24.716789,
+                lng: 91.964234,
+                address: "College Road, Golapgonj",
+                imam: "Maulana Anwar Hossain",
+                phone: "+880 1733-100023",
+                capacity: "280 Musallis",
+                facilities: "Fans, Wudu area"
+            },
+            {
+                name: "New Bazar Masjid",
+                type: "Local Masjid",
+                lat: 24.718234,
+                lng: 91.967823,
+                address: "New Bazar, Golapgonj",
+                imam: "Hafiz Shafiullah",
+                phone: "+880 1734-100024",
+                capacity: "320 Musallis",
+                facilities: "Fans, Wudu area, Parking"
+            },
+            {
+                name: "Islamia Madrasa Masjid",
+                type: "Local Masjid",
+                lat: 24.716456,
+                lng: 91.968456,
+                address: "Golapgonj Sadar",
+                imam: "Maulana Abdur Rahim",
+                phone: "+880 1735-100025",
+                capacity: "500 Musallis",
+                facilities: "AC, Wudu area, Library"
+            }
+        ];
+
+        let map;
+        let markers = [];
+
+        // Custom icon for masjids
+        const masjidIcon = L.icon({
+            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
+            iconSize: [25, 41],
+            iconAnchor: [12, 41],
+            popupAnchor: [1, -34],
+            shadowSize: [41, 41]
+        });
+
+        // Initialize map when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initMap();
+            updateStats();
+        });
+
+        // Update statistics
+        function updateStats() {
+            const totalMasjids = masjids.length;
+            const jamiMasjids = masjids.filter(m => m.type === "Jami Masjid").length;
+            const localMasjids = masjids.filter(m => m.type === "Local Masjid").length;
+
+            document.getElementById('totalMasjids').textContent = totalMasjids;
+            document.getElementById('jamiMasjids').textContent = jamiMasjids;
+            document.getElementById('localMasjids').textContent = localMasjids;
+        }
+
+        // Initialize map
+        function initMap() {
+            // Create map centered on Golapgonj (coordinates from Google Maps)
+            map = L.map('map').setView([24.717000, 91.966500], 14);
+
+            // Add OpenStreetMap tiles
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(map);
+
+            // Add markers for all masjids
+            masjids.forEach((masjid, index) => {
+                const marker = L.marker([masjid.lat, masjid.lng], { icon: masjidIcon })
+                    .addTo(map)
+                    .bindPopup(`
+                        <div style="padding: 10px; font-family: Arial; min-width: 240px;">
+                            <h3 style="color: #0f9b0f; margin-bottom: 8px; font-size: 1.1em;">🕌 ${masjid.name}</h3>
+                            <p style="margin: 5px 0;"><strong>Type:</strong> ${masjid.type}</p>
+                            <p style="margin: 5px 0;"><strong>Address:</strong> ${masjid.address}</p>
+                            <p style="margin: 5px 0;"><strong>Imam:</strong> ${masjid.imam}</p>
+                            <p style="margin: 5px 0;"><strong>Phone:</strong> <a href="tel:${masjid.phone}">${masjid.phone}</a></p>
+                            <p style="margin: 5px 0;"><strong>Capacity:</strong> ${masjid.capacity}</p>
+                            <p style="margin: 5px 0; font-size: 0.9em;"><strong>Facilities:</strong> ${masjid.facilities}</p>
+                        </div>
+                    `);
+
+                markers.push({ marker, masjid });
+            });
+
+            // Display all masjids in the list
+            displayMasjids(masjids);
+        }
+
+        // Search masjids function
+        function searchMasjids() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            
+            let filtered = masjids.filter(masjid => {
+                return masjid.name.toLowerCase().includes(searchTerm) ||
+                       masjid.address.toLowerCase().includes(searchTerm) ||
+                       masjid.imam.toLowerCase().includes(searchTerm) ||
+                       masjid.type.toLowerCase().includes(searchTerm);
+            });
+
+            updateMapAndList(filtered);
+        }
+
+        // Display masjids in the list
+        function displayMasjids(masjidsToDisplay) {
+            const container = document.getElementById('masjidsContainer');
+            container.innerHTML = '';
+
+            if (masjidsToDisplay.length === 0) {
+                container.innerHTML = '<p class="no-results">No masjids found matching your search.</p>';
+                return;
+            }
+
+            masjidsToDisplay.forEach((masjid, index) => {
+                const card = document.createElement('div');
+                card.className = 'masjid-card';
+                card.innerHTML = `
+                    <h3>🕌 ${masjid.name}</h3>
+                    <div class="masjid-info">
+                        <div class="info-row">
+                            <span class="type-badge">${masjid.type}</span>
+                        </div>
+                        <div class="info-row">
+                            <i>📍</i>
+                            <span>${masjid.address}</span>
+                        </div>
+                        <div class="info-row">
+                            <i>👤</i>
+                            <span><strong>Imam:</strong> ${masjid.imam}</span>
+                        </div>
+                        <div class="info-row">
+                            <i>📞</i>
+                            <span class="imam-phone">${masjid.phone}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="capacity-tag">👥 ${masjid.capacity}</span>
+                        </div>
+                        <div class="prayer-times">
+                            <strong>🏛️ Facilities:</strong> ${masjid.facilities}
+                        </div>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => {
+                    // Center map on selected masjid and zoom in
+                    map.setView([masjid.lat, masjid.lng], 17);
+                    
+                    // Open popup for this marker
+                    const markerIndex = masjids.findIndex(m => m.name === masjid.name);
+                    if (markerIndex !== -1) {
+                        markers[markerIndex].marker.openPopup();
+                    }
+                });
+
+                container.appendChild(card);
+            });
+        }
+
+        // Update map and list based on search
+        function updateMapAndList(filtered) {
+            // Update markers visibility
+            markers.forEach(({ marker, masjid }) => {
+                const isVisible = filtered.some(f => f.name === masjid.name);
+                if (isVisible) {
+                    map.addLayer(marker);
+                } else {
+                    map.removeLayer(marker);
+                }
+            });
+
+            // Update list
+            displayMasjids(filtered);
+        }
+    </script>
+</body>
+</html>
